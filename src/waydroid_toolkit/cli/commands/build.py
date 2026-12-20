@@ -1,5 +1,4 @@
 """wdt build — request an Android image build from BDFS."""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -12,23 +11,15 @@ from waydroid_toolkit.modules.builder.builder import build_android_image
 from waydroid_toolkit.utils.android_shared import AndroidShared
 
 console = Console()
-
 _VALID_VARIANTS = [
-    AndroidShared.VARIANT_WAYDROID,
-    AndroidShared.VARIANT_BLISSOS,
-    AndroidShared.VARIANT_AOSP,
-    AndroidShared.VARIANT_GRAPHENEOS,
-    AndroidShared.VARIANT_LINEAGEOS,
-    AndroidShared.VARIANT_CUTTLEFISH,
-    AndroidShared.VARIANT_BASSOS,
-    AndroidShared.VARIANT_CUSTOM,
+    AndroidShared.VARIANT_WAYDROID, AndroidShared.VARIANT_BLISSOS,
+    AndroidShared.VARIANT_AOSP, AndroidShared.VARIANT_GRAPHENEOS,
+    AndroidShared.VARIANT_LINEAGEOS, AndroidShared.VARIANT_CUTTLEFISH,
+    AndroidShared.VARIANT_BASSOS, AndroidShared.VARIANT_CUSTOM,
 ]
 _VALID_ARCHES = [
-    AndroidShared.ABI_X8664,
-    AndroidShared.ABI_ARM64,
-    AndroidShared.ABI_X86,
-    AndroidShared.ABI_ARM32,
-    AndroidShared.ABI_RISCV64,
+    AndroidShared.ABI_X8664, AndroidShared.ABI_ARM64,
+    AndroidShared.ABI_X86, AndroidShared.ABI_ARM32, AndroidShared.ABI_RISCV64,
 ]
 
 
@@ -45,7 +36,7 @@ _VALID_ARCHES = [
 @click.option("--avb-sign", is_flag=True,
               help="Request AVB signing from the configured BDFS policy.")
 def cmd(variant: str, arch: str, output: Path, avb_sign: bool) -> None:
-    """Build an Android image through BDFS (requires a separately installed backend)."""
+    """Build an Android image through the separately installed BDFS OS backend."""
     def progress(msg: str) -> None:
         console.print(f"  [cyan]→[/cyan] {msg}")
 
@@ -55,11 +46,8 @@ def cmd(variant: str, arch: str, output: Path, avb_sign: bool) -> None:
     )
     try:
         manifest = build_android_image(
-            output_dir=output,
-            variant=variant,
-            arch=arch,
-            avb_sign=avb_sign,
-            progress=progress,
+            output_dir=output, variant=variant, arch=arch,
+            avb_sign=avb_sign, progress=progress,
         )
     except Exception as exc:  # noqa: BLE001
         console.print(f"[red]Build failed:[/red] {exc}")
@@ -75,9 +63,9 @@ def cmd(variant: str, arch: str, output: Path, avb_sign: bool) -> None:
     table.add_row("AVB signed", str(manifest.get(AndroidShared.MANIFEST_AVB_SIGNED, False)))
     table.add_row("system.img", manifest.get(AndroidShared.MANIFEST_SYSTEM_IMG, ""))
     table.add_row("Manifest", str(output / "waydroid-image-manifest.json"))
-    console.print("\\n[green]BDFS build request completed.[/green]")
+    console.print("\n[green]BDFS build request completed.[/green]")
     console.print(table)
     console.print(
-        f"\\nRun [bold]wdt install --from-manifest "
+        f"\nRun [bold]wdt install --from-manifest "
         f"{output / 'waydroid-image-manifest.json'}[/bold] to install the image."
     )
