@@ -1,9 +1,4 @@
-"""Android image build adapter backed by the BDFS OS build engine.
-
-The toolkit never installs a build engine implicitly. It invokes the configured
-BDFS-compatible executable using the versioned JSON request/response contract
-documented in docs/bdfs-build-backend.md.
-"""
+"""Android image build adapter backed by the BDFS OS build engine."""
 from __future__ import annotations
 
 import json
@@ -20,16 +15,18 @@ _REQUEST_PROTOCOL = "bdfs.android-build.v1"
 
 
 def _find_bdfs_builder() -> str:
-    """Resolve an explicitly configured BDFS executable; never auto-install it."""
-    configured = os.environ.get("BDFS_BUILD_EXECUTABLE", "bdfs").strip()
+    """Resolve the dedicated BDFS OS-build executable; never auto-install it."""
+    configured = os.environ.get("BDFS_OS_BUILD_EXECUTABLE", "bdfs-os").strip()
     if not configured:
-        raise RuntimeError("BDFS_BUILD_EXECUTABLE is empty; configure a BDFS build executable.")
+        raise RuntimeError(
+            "BDFS_OS_BUILD_EXECUTABLE is empty; configure the dedicated BDFS OS-build executable."
+        )
     executable = shutil.which(configured)
     if executable is None:
         raise RuntimeError(
-            f"BDFS build executable '{configured}' was not found. "
-            "Install/configure BDFS separately; wdt will not install or substitute "
-            "another build engine."
+            f"BDFS OS-build executable '{configured}' was not found. "
+            "Install/configure the BDFS OS-build backend separately; wdt will not "
+            "install or substitute another build engine."
         )
     return executable
 
@@ -58,11 +55,11 @@ def build_android_image(
     avb_sign: bool = False,
     progress: Callable[[str], None] | None = None,
 ) -> dict:
-    """Request an Android image build from BDFS and return its manifest.
+    """Request an Android image build from the dedicated BDFS OS-build API.
 
-    BDFS receives a JSON request on stdin and must return a manifest JSON object
-    on stdout. Build logs belong on stderr. The adapter does not pass arbitrary
-    CLI arguments, install packages, or invoke penguins-eggs.
+    BDFS receives JSON on stdin and returns a manifest JSON object on stdout.
+    Build logs belong on stderr. No shell, arbitrary arguments, or auto-install
+    behavior is permitted.
     """
     if not AndroidShared.is_known_variant(variant):
         raise ValueError(
@@ -94,7 +91,9 @@ def build_android_image(
     )
     if result.returncode != 0:
         detail = result.stderr.strip() or "no diagnostic output"
-        raise RuntimeError(f"BDFS Android build failed with exit code {result.returncode}: {detail}")
+        raise RuntimeError(
+            f"BDFS Android build failed with exit code {result.returncode}: {detail}"
+        )
 
     try:
         manifest_data = json.loads(result.stdout)
