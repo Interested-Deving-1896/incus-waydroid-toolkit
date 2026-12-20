@@ -12,12 +12,21 @@ consumer: it owns Waydroid/Incus lifecycle and user-facing management, while
 BDFS owns source resolution, build orchestration, packaging, and build
 provenance under its own versioned contracts.
 
+The Android adapter must fit the common BDFS OS-build API described in
+[BDFS docs/os-build-api.md](https://github.com/Interested-Deving-1896/btrfs-dwarfs-framework/blob/feat/os-family-build-engine-contract/docs/os-build-api.md)
+and the family ownership model in
+[BDFS docs/os-build-engine-families.md](https://github.com/Interested-Deving-1896/btrfs-dwarfs-framework/blob/feat/os-family-build-engine-contract/docs/os-build-engine-families.md).
+The first BDFS implementation lane is the existing Debian/Devuan/Ubuntu
+pipeline (#29/#102), not a new parallel builder. BDFS PR #169 contributes a
+nine-target daemon/CLI compile matrix; it does not yet prove rootfs/image
+building or Android backend availability.
+
 ## Adapter protocol: `bdfs.android-build.v1`
 
-The current toolkit adapter invokes the configured executable without a shell:
+The current toolkit adapter invokes the configured executable without a shell. Its `bdfs.android-build.v1` request is a family-specific consumer profile, not yet the common `bdfs.os-build.v1` envelope:
 
 ```text
-bdfs build android --request-stdin
+bdfs-os build android --request-stdin
 ```
 
 The executable is resolved from `BDFS_OS_BUILD_EXECUTABLE` (default: `bdfs-os`).
@@ -38,11 +47,14 @@ Request fields:
 | `output_directory` | Absolute output directory |
 | `avb_sign` | Boolean request, subject to BDFS policy |
 
-The response is the version-1 Waydroid image manifest understood by
-`AndroidShared`. BDFS must not claim success until declared artifacts exist
-and their hashes/provenance are recorded. The toolkit validates the manifest
-version and variant and writes it to
-`waydroid-image-manifest.json`.
+The response is currently the version-1 Waydroid image manifest understood by
+`AndroidShared`, rather than the future common OS-build result envelope. BDFS
+must not claim success until declared artifacts exist and their
+hashes/provenance are recorded. The toolkit validates the manifest version
+and variant and writes it to `waydroid-image-manifest.json`. A later protocol
+migration must preserve this family manifest as a typed result within the
+common API; do not break the consumer wire contract before both sides have
+schema and fixture compatibility tests.
 
 ## Fail-closed behavior
 
