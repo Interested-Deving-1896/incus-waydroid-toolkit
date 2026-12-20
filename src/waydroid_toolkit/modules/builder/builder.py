@@ -103,7 +103,7 @@ def build_android_image(
 
     manifest_path = output_dir / _MANIFEST_FILENAME
     manifest_path.write_text(
-        json.dumps(manifest_data, indent=2, sort_keys=True) + "\\n",
+        json.dumps(manifest_data, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
     if progress:
