@@ -56,31 +56,33 @@ class TestBuildAndroidImage:
         with pytest.raises(ValueError, match="Unknown variant"):
             build_android_image(tmp_path, variant="not-real")
 
-    def test_fails_closed_when_bdfs_missing(self, tmp_path: Path) -> None:
-        with patch.dict("os.environ", {"BDFS_BUILD_EXECUTABLE": "bdfs-not-installed"}):
+    def test_fails_closed_when_bdfs_os_backend_missing(self, tmp_path: Path) -> None:
+        with patch.dict("os.environ", {"BDFS_OS_BUILD_EXECUTABLE": "bdfs-os-not-installed"}):
             with patch("waydroid_toolkit.modules.builder.builder.shutil.which", return_value=None):
                 with pytest.raises(RuntimeError, match="will not install"):
                     build_android_image(tmp_path)
 
-    def test_invokes_bdfs_json_protocol(self, tmp_path: Path) -> None:
+    def test_invokes_dedicated_bdfs_os_protocol(self, tmp_path: Path) -> None:
         completed = MagicMock(returncode=0, stdout=json.dumps(_VALID_MANIFEST), stderr="")
         with patch("waydroid_toolkit.modules.builder.builder._find_bdfs_builder",
-                   return_value="/usr/bin/bdfs"):
+                   return_value="/usr/bin/bdfs-os"):
             with patch("waydroid_toolkit.modules.builder.builder.subprocess.run",
                        return_value=completed) as run:
                 result = build_android_image(tmp_path, variant="waydroid", arch="x86_64")
         args, kwargs = run.call_args
-        assert args[0] == ["/usr/bin/bdfs", "build", "android", "--request-stdin"]
+        assert args[0] == ["/usr/bin/bdfs-os", "build", "android", "--request-stdin"]
         request = json.loads(kwargs["input"])
         assert request["protocol"] == "bdfs.android-build.v1"
         assert request["family"] == "android"
         assert request["variant"] == "waydroid"
         assert result[AndroidShared.MANIFEST_ARCH] == "x86_64"
+        manifest = json.loads((tmp_path / "waydroid-image-manifest.json").read_text())
+        assert manifest[AndroidShared.MANIFEST_VARIANT] == "waydroid"
 
     def test_reports_backend_failure(self, tmp_path: Path) -> None:
         completed = MagicMock(returncode=2, stdout="", stderr="target is not qualified")
         with patch("waydroid_toolkit.modules.builder.builder._find_bdfs_builder",
-                   return_value="/usr/bin/bdfs"):
+                   return_value="/usr/bin/bdfs-os"):
             with patch("waydroid_toolkit.modules.builder.builder.subprocess.run",
                        return_value=completed):
                 with pytest.raises(RuntimeError, match="target is not qualified"):
@@ -89,7 +91,7 @@ class TestBuildAndroidImage:
     def test_rejects_non_json_backend_output(self, tmp_path: Path) -> None:
         completed = MagicMock(returncode=0, stdout="build finished", stderr="")
         with patch("waydroid_toolkit.modules.builder.builder._find_bdfs_builder",
-                   return_value="/usr/bin/bdfs"):
+                   return_value="/usr/bin/bdfs-os"):
             with patch("waydroid_toolkit.modules.builder.builder.subprocess.run",
                        return_value=completed):
                 with pytest.raises(RuntimeError, match="invalid manifest JSON"):
