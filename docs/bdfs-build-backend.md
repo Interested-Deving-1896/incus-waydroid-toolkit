@@ -20,7 +20,7 @@ The current toolkit adapter invokes the configured executable without a shell:
 bdfs build android --request-stdin
 ```
 
-The executable is resolved from `BDFS_BUILD_EXECUTABLE` (default: `bdfs`).
+The executable is resolved from `BDFS_OS_BUILD_EXECUTABLE` (default: `bdfs-os`).
 It receives one UTF-8 JSON object on stdin and must return one JSON image
 manifest on stdout. Human-readable logs and diagnostics go to stderr. A
 non-zero exit code is failure. The toolkit never forwards arbitrary command
@@ -59,7 +59,7 @@ version and variant and writes it to
 ## BDFS implementation status
 
 This repository defines the consumer-side protocol. It does not assert that
-the BDFS `bdfs build android --request-stdin` command is already implemented.
+the BDFS `bdfs-os build android --request-stdin` command is already implemented.
 BDFS must implement and test the protocol before this adapter can perform a
 real build. Until then, `wdt build` fails clearly when no compatible BDFS
 executable is installed.
@@ -72,3 +72,8 @@ executable is installed.
 - Waydroid Toolkit: Incus/Waydroid runtime management and BDFS consumer adapter.
 - Penguins-Eggs: independent project; not a required dependency of this build
   path. Existing Penguins-Eggs development and releases remain independent.
+
+
+## Executable namespace
+
+The native `bdfs` executable is reserved for BTRFS/DwarFS filesystem operations. The separate `eggs-ai` executable is an AI assistant for the Penguins-Eggs project. Neither is the OS-family build API. The OS build service must expose its own `bdfs-os` executable so these products remain independently versioned and do not collide.
